@@ -281,12 +281,12 @@ esac
 #
 # load stamper's configuration information
 #
-[[ -f "${STAMPER_SCRIPT_PATH}-config" ]] || echo "	#
-	# this file can be freely modified; it is not part of licensed code
-	#
+[[ -f "${STAMPER_SCRIPT_PATH}-config" ]] || echo "#
+# this file can be freely modified; it is not part of licensed code
+#
 
-	# default copyright/copyleft to paste into newly created config files
-	STAMPER_DEFAULT_DECL=\"Copyright (c)\"
+# default copyright/copyleft to paste into newly created config files
+STAMPER_DEFAULT_DECL=\"Copyright (c)\"
 " >"${STAMPER_SCRIPT_PATH}-config"
 source "${STAMPER_SCRIPT_PATH}-config" 2>/dev/null
 

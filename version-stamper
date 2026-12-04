@@ -456,7 +456,9 @@ function __READ_LF__
 			__VERBOSE__ "$([ -n "${STAMPER_DOS2UNIX}" ] && echo "dos2unix" || echo "cat") \"$1\"\n.   ... (external file)"
 			;;
 		esac
-		[[ -n ${STAMPER_DOS2UNIX} ]] && "${STAMPER_DOS2UNIX}" --quiet 2>/dev/null <"$1" || cat -- "$1" 2>/dev/null
+		# __cat_filter_eols__ assumes relative path starting from VERSION_ROOT_DIR so hardcode here dos2unix/cat
+#		[[ -n ${STAMPER_DOS2UNIX} ]] && "${STAMPER_DOS2UNIX}" --quiet 2>/dev/null <"$1" || cat -- "$1" 2>/dev/null
+		[[ -n ${STAMPER_DOS2UNIX} ]] && "${STAMPER_DOS2UNIX}" --quiet 2>/dev/null <"$1" || sed -e 's/\r//' <"$1" 2>/dev/null
 		;;
 	*)
 		file="$1"
@@ -575,7 +577,7 @@ function __STORE_CRLF__
 	case "$1" in
 	//- | //--)
 		# stdout or stdin->stdout
-		"$STAMPER_UNIX2DOS" --quiet
+		[[ -n ${STAMPER_UNIX2DOS} ]] && "${STAMPER_UNIX2DOS}" --quiet || sed -e 's/^.*$/&\r/'
 		;;
 	/* | ?:/*)
 		path="$1"
@@ -584,7 +586,7 @@ function __STORE_CRLF__
 		local dir="${path%/*}"
 		[[ -d ${dir} ]] || mkdir --parents -- "${dir}" 1>&2
 		# we assume LF-eols in text string
-		"$STAMPER_UNIX2DOS" --quiet >"${path}"
+		[[ -n ${STAMPER_UNIX2DOS} ]] && "${STAMPER_UNIX2DOS}" --quiet >"${path}" || sed -e 's/^.*$/&\r/' >"${path}"
 		;;
 	esac
 }
@@ -597,7 +599,7 @@ if [[ "Windows_NT" == ${OS} ]]; then
 		case "$1" in
 		//- | //--)
 			# stdout or stdin->stdout
-			"$STAMPER_UNIX2DOS" --quiet
+			[[ -n ${STAMPER_UNIX2DOS} ]] && "${STAMPER_UNIX2DOS}" --quiet || sed -e 's/^.*$/&\r/'
 			;;
 		/* | ?:/*)
 			path="$1"
@@ -606,7 +608,7 @@ if [[ "Windows_NT" == ${OS} ]]; then
 			local dir="${path%/*}"
 			[[ -d ${dir} ]] || mkdir --parents -- "${dir}" 1>&2
 			# we assume LF-eols in text string
-			"$STAMPER_UNIX2DOS" --quiet >"${path}"
+			[[ -n ${STAMPER_UNIX2DOS} ]] && "${STAMPER_UNIX2DOS}" --quiet >"${path}" || sed -e 's/^.*$/&\r/' >"${path}"
 			;;
 		esac
 	}
@@ -847,15 +849,13 @@ if [[ -r ${VERSION_CONFIG_PATH} ]]; then
 	__READ_LF__ "${VERSION_CONFIG_PREFIX}${VERSION_CONFIG_NAME}" | while read -r param value; do
 		((cn++))
 		param="${param//+([[:space:]])/}"
+		[[ -z ${param} || "${param:0:1}" == "#" ]] && continue
 		value="${value/#+([[:space:]])/}"
 		value="${value/%+([[:space:]])/}"
+		value="${value//\\\"/\"}"
 		value="${value//\"/\\\"}"
-		value="${value//\(/\\(}"
-		value="${value//\)/\\)}"
 		eval "printf -v 'value' '%s' \"${value}\""
 		case "${param,,}" in
-		"" | "#"*)
-			;;
 		abbrev:)
 			[[ -z ${STAMPER_ABBREV_LEN} ]] && STAMPER_ABBREV_LEN="$value" || echo "Warning: Ignoring duplicate abbreviation length \"${value}\" at ${VERSION_CONFIG_PATH}:$cn" >&2
 			;;
@@ -1577,9 +1577,14 @@ VERSION_AUTHORSHIP="${VERSION_AUTHORSHIP:-Unknown Author}"
 #    normally it must use personal or company name and initial date of project
 if [[ -z ${VERSION_DECLARATION} ]]; then
 	# get year of first commit
-	temp="$(git --no-pager log -n 1 --reverse --date="format:%Y" --pretty="format:%ad" 2>/dev/null)"
-	VERSION_DECLARATION="${STAMPER_DEFAULT_DECL:-Copyright (c)} ${VERSION_AUTHORSHIP} ${temp:-$(date "+%Y")}"
-	unset temp
+	temp1="$(git --no-pager log -n 1 --reverse --date="format:%Y" --pretty="format:%ad" 2>/dev/null)"
+	temp2="$(date "+%Y")"
+	if [[ -n ${temp1} && ${temp1} -lt ${temp2} ]]; then
+		VERSION_DECLARATION="${STAMPER_DEFAULT_DECL:-Copyright (c)} ${VERSION_AUTHORSHIP} ${temp1}-${temp2}"
+	else
+		VERSION_DECLARATION="${STAMPER_DEFAULT_DECL:-Copyright (c)} ${VERSION_AUTHORSHIP} ${temp1:-${temp2}}"
+	fi
+	unset temp1
 	__VERBOSE__ "Assume authorship declaration:\n.   ${VERSION_DECLARATION}"
 fi
 
@@ -2085,10 +2090,10 @@ if [[ ! -f ${VERSION_CONFIG_PATH} ]]; then
 			# note: edit if not ok and uncomment; this will speed-up the process a little
 			#
 			# the copyright/copyleft declaration
-			# if not set, then 'DEFAULT_DECL AUTHORSHIP YEAR' is used:
+			# if not set, then "\${DEFAULT_DECL} \${AUTHORSHIP} \${YEARS}" is used:
 			#    DEFAULT_DECL is set by the 'STAMPER_DEFAULT_DECL' parameter of the file ${STAMPER_SCRIPT_NAME}-config;
 			#    AUTHORSHIP is specified by the 'authorship:' parameter above;
-			#    YEAR is the current year or year of initial commit.
+			#    YEARS is the current year or interval from year of initial commit upto current.
 			declaration:      ${VERSION_DECLARATION:-${STAMPER_DEFAULT_DECL} your name initial_year}
 			# note: avoid to use localized and special characters here
 			#
@@ -2100,6 +2105,12 @@ if [[ ! -f ${VERSION_CONFIG_PATH} ]]; then
 			# the default command
 			# it will be used if stamper is running without argumentss (if not set, --help is ssumed)
 			default-cmd:     --list --print
+			#
+			# custom folder
+			# additional folder to search plugins and textoize scripts
+			# absolute or .version-stamper - relative path; this option must be before
+			# 'textoize' and 'plugin-...' options.
+			#custom-dir:
 			#
 			# the version textoize script
 			# it will be used to build VERSION_TEXT using other VERSION_* variables

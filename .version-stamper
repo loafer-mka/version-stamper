@@ -22,11 +22,11 @@ leader:          STAMPER_
 authorship:       Andrey Makarov
 #
 # the copyright/copyleft declaration
-# if not set, then used \"\${DEFAULT_DECL} (c) AUTHORSHIP YEAR\" were:
+# if not set, then used "${DEFAULT_DECL} (c) AUTHORSHIP YEAR" were:
 #    DEFAULT_DECL is set by the 'STAMPER_DEFAULT_DECL' parameter of the file ./version-stamper-config;
 #    AUTHORSHIP is specified by the 'authorship:' parameter above;
 #    YEAR is the current year or year of initial commit.
-declaration: Copyright (c) Andrey Makarov 2022-2026
+declaration: Copyright (c) Andrey Makarov 2022-$(date +%Y)
 #
 # activate hooks
 # available hooks are:  pre-commit  post-commit  post-checkout  post-rewrite  post-merge

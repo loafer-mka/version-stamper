@@ -182,3 +182,5 @@ CLEAN_HOOKS clone-m/.git/modules/origin-F
 echo "[ OK ]  $0   original submodule sub3 and its clone gives same results"
 
 popd >/dev/null 2>&1
+
+LEAVE

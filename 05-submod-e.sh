@@ -39,7 +39,7 @@ B[DIR_A]="$(echo "$(ls ./clone-e/sub1)")"
 A[DIR_B]="$(echo "$(ls -1 ./clone-e/sub0)")"
 B[DIR_B]="$(echo "$(ls -1 ./clone-e/sub1)")"
 
-#PRINT_A_B
+# PRINT_A_B
 
 [ \
 	   "v0.0.21-U0" == "${A[VERSION_TEXT]}" \
@@ -120,3 +120,5 @@ B[DIR_B]="$(ls ./clone-e/sub3)"
 echo "[ OK ]  $0   fresh non-updated submodules sub2 and sub3 where updated ok"
 
 popd >/dev/null 2>&1
+
+LEAVE

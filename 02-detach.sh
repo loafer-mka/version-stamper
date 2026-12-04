@@ -62,3 +62,5 @@ popd >/dev/null 2>&1
 echo "[ OK ]  $0     detached head in past and in future; hooks were not set; --directory option ok"
 
 popd >/dev/null 2>&1
+
+LEAVE

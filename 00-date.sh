@@ -64,3 +64,5 @@ sleep 2s
 echo "[ OK ]  $0       two query for empty repository with 2s pause - timestamps differs for $D seconds"
 
 popd >/dev/null 2>&1
+
+LEAVE

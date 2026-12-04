@@ -58,3 +58,5 @@ CLEAN_HOOKS clone-m/.git
 echo "[ OK ]  $0      original contributor and its clone gives same results"
 
 popd >/dev/null 2>&1
+
+LEAVE

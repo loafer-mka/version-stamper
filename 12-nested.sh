@@ -46,7 +46,7 @@ sed -i -r \
 	foo/bar/.version-stamper
 
 # note: .git/branches can be missing or not .. it depends ongit version
-text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git\/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
+text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
 #echo "'${text}'"
 
 [[ ${text} == ".
@@ -74,7 +74,7 @@ git commit -am "Initial commit" >/dev/null 2>&1
 # no installed hooks here
 
 # note: .git/branches can be missing or not .. it depends ongit version
-text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git\/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
+text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
 #echo "'${text}'"
 
 [[ ${text} == ".
@@ -109,7 +109,7 @@ text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git\/br
 [[ -f foo/bar/ver.sh ]] && source foo/bar/ver.sh
 
 # note: .git/branches can be missing or not .. it depends ongit version
-text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git\/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
+text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git/branches|\./\.git/objects/[0-9a-fA-F/]+)$' |sort --ignore-nonprinting --ignore-case --dictionary-order)"
 #echo "'${text}'"
 
 [[ ${text} == ".
@@ -153,3 +153,5 @@ text="$(find . |grep -v -E '^(\./\.git/hooks/[[:alnum:]_+-]+.sample|\./\.git\/br
 echo "[ OK ]  $0     Nested pathes OK"
 
 popd >/dev/null 2>&1
+
+LEAVE

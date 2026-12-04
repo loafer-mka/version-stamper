@@ -101,3 +101,5 @@ CLEANUP
 echo "[ OK ]  $0   Version data for worktree of submodule and submodule of submodule"
 
 popd >/dev/null 2>&1
+
+LEAVE

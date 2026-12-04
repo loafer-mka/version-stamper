@@ -60,3 +60,5 @@ popd >/dev/null 2>&1
 echo "[ OK ]  $0      empty repository; hooks were not set; -cd option ok"
 
 popd >/dev/null 2>&1
+
+LEAVE

@@ -17,8 +17,34 @@ set +m
 # last function/builtin in pipe will run in current shell
 shopt -s lastpipe
 
+# tune git for test purposes
+declare -A	git_settings
+git_settings["protocol.file.allow"]="$(git config --global protocol.file.allow)"
+git_settings["init.defaultBranch"]="$(git config --global init.defaultBranch)"
+git_settings["user.name"]="$(git config --global user.name)"
+git_settings["user.email"]="$(git config --global user.email)"
+git config --global user.email stamper@test.local
+git config --global user.name "Stamper Tester"
+git config --global init.defaultBranch MASTER
+git config --global protocol.file.allow always
+
 SPACE_ROW="                                                                                                                                                                     "
 DELIM_ROW="---------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+
+function LEAVE
+{
+	local p
+
+	for p in "${!git_settings[@]}"; do
+		if [[ -z ${git_settings["${p}"]} ]]; then
+			# echo "git config --global --unset \"${p}\""
+			git config --global --unset "${p}"
+		else
+			# echo "git config --global \"${p}\" \"${git_settings["${p}"]}\""
+			git config --global "${p}" "${git_settings["${p}"]}"
+		fi
+	done
+}
 
 function CLEANUP
 {
@@ -32,6 +58,7 @@ function DIE
 	local 	res=$1
 	shift
 	echo "$@" 1>&2
+	LEAVE
 	exit ${res}
 }
 function LEN

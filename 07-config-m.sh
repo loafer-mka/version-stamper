@@ -122,3 +122,5 @@ CLEAN_WORKTREE .
 echo "[ OK ]  $0   Add default configuration into complex project"
 
 popd >/dev/null 2>&1
+
+LEAVE

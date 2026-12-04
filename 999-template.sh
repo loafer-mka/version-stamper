@@ -50,3 +50,5 @@ echo "[ OK ]  $0"
 CLEAN_HOOKS fresh/.git
 
 popd >/dev/null 2>&1
+
+LEAVE

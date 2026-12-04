@@ -124,3 +124,5 @@ echo "[ OK ]  $0 custom-dir option allows to add custom plugins and textoize scr
 CLEAN_HOOKS fresh/.git
 
 popd >/dev/null 2>&1
+
+LEAVE

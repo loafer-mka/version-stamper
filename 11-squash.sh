@@ -337,3 +337,5 @@ CLEAN_HOOKS .git
 CLEAN_WORKTREE .
 
 popd >/dev/null 2>&1
+
+LEAVE

@@ -159,3 +159,5 @@ echo "[ OK ]  $0     Version data for repo with few commits"
 
 
 popd >/dev/null 2>&1
+
+LEAVE

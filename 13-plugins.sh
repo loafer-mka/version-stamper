@@ -66,8 +66,13 @@ R="$(echo "v1.1.1-NONE 1111-11-11 11:11:11  clean  11111111  Stamper Tests <stam
 shopt -s lastpipe
 shopt -s extglob
 
+declare -a DOS2UNIX=("$(type -p dos2unix 2>/dev/null)")
+if [[ -z ${DOS2UNIX} ]]; then
+		declare -a DOS2UNIX=("sed" "-s" "s/\r//")
+fi
+
 declare -i F=0
-../../version-stamper --directory contrib BAT - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib BAT - 2>&1 |"${DOS2UNIX[@]}" | while read -r L; do
 	case "${L}" in
 	"" | "@echo off" | "rem "*)
 		;;
@@ -115,7 +120,7 @@ done
 [[ 4095 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD BAT PLUGIN"
 
 F=0
-../../version-stamper --directory contrib C - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib C - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "#ifndef __VERSION_GUARD_H__" | "# define __VERSION_GUARD_H__" | "#endif" | "//"*)
@@ -164,7 +169,7 @@ done
 [[ 4095 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD C PLUGIN"
 
 F=0
-../../version-stamper --directory contrib CMAKE - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib CMAKE - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "if( NOT DEFINED __VERSION_GUARD_CMAKE__ )" | "set( __VERSION_GUARD_CMAKE__ 1 )" | "endif()" | "#"*)
@@ -213,7 +218,7 @@ done
 [[ 4095 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD CMAKE PLUGIN"
 
 F=0
-../../version-stamper --directory contrib CS - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib CS - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//\([[:space:]]\"/(\"}"
 	L="${L//\"[[:space:]]\)/\")}"
 	case "${L}" in
@@ -267,7 +272,7 @@ done
 
 
 F=0
-../../version-stamper --directory contrib M - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib M - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "classdef VERSION" | "properties (Constant)" | "end" | "%"*)
@@ -318,7 +323,7 @@ done
 [[ 4095 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD M PLUGIN"
 
 F=0
-../../version-stamper --directory contrib MAKEFILE - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib MAKEFILE - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "#"*)
@@ -367,7 +372,7 @@ done
 [[ 4095 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD MAKEFILE PLUGIN"
 
 F=0
-../../version-stamper --directory contrib MARKDOWN - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib MARKDOWN - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "|--------:|:----------------|" | "| Worktree | clean |" | "#"*)
@@ -410,7 +415,7 @@ done
 [[ 1023 -eq $F ]] || DIE 2 "[FAIL]  $0      BAD MARKDOWN PLUGIN"
 
 F=0
-../../version-stamper --directory contrib SH - 2>&1 |dos2unix |while read -r L; do
+../../version-stamper --directory contrib SH - 2>&1 |"${DOS2UNIX[@]}" |while read -r L; do
 	L="${L//+([[:space:]])/ }"
 	case "${L}" in
 	"" | "#"*)
@@ -464,3 +469,5 @@ echo "[ OK ]  $0    plugins BAT C CS INFO M MAKEFILE MARKDOWN SH work ok"
 # M
 
 popd >/dev/null 2>&1
+
+LEAVE

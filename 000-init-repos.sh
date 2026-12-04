@@ -14,6 +14,7 @@ if [ -z "${DELIM_ROW}" ]; then
     source "$(dirname "$0")/lib.sh"
 fi
 
+echo "> pushd (initial)"
 pushd "$(dirname "$0")" >/dev/null
 
 [ -d "./repos" ] || mkdir -p "./repos"
@@ -84,7 +85,11 @@ pushd "./repos/contrib" >/dev/null
 echo "> git remote add 'ORIGIN/ONE' ../bare0.git"
 git --no-pager remote add 'ORIGIN/ONE' ../bare0.git
 echo "> git remote add 'ORIGIN' ../bare1.git"
-git --no-pager remote add 'ORIGIN' ../bare1.git
+#
+# git --no-pager remote add 'ORIGIN' ../bare1.git
+# 2.51 or later
+git config remote.ORIGIN.url "../bare1.git"
+git config remote.ORIGIN.fetch "+refs/heads/*:refs/remotes/ORIGIN/*"
 
 echo "> git fetch --all"
 git --no-pager fetch --all
@@ -333,7 +338,9 @@ git --no-pager tag TAG-1 F^^
 echo "> git tag X1.2 F^^^^^^^^"
 git --no-pager tag X1.2 F^^^^^^^^
 echo "> popd"
+
 popd >/dev/null
+
 
 # --- detached 'in past' ---
 # detached head below branch label (in past)
@@ -544,8 +551,11 @@ echo "git add ."
 git add .
 echo "git commit -m \"Add custom-dir\""
 git commit -m "Add custom-dir"
+
 echo "> popd"
 popd >/dev/null
 
 echo "> popd (final)"
 popd >/dev/null
+
+LEAVE

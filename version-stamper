@@ -453,11 +453,10 @@ function __READ_LF__
 		case "${STAMPER_VERBOSE,,}" in
 		simple | extended)
 			# avoid complex string expansion using subshell execution if result is unused
-			__VERBOSE__ "$([ -n "${STAMPER_DOS2UNIX}" ] && echo "dos2unix" || echo "cat") \"$1\"\n.   ... (external file)"
+			__VERBOSE__ "$([[ -n ${STAMPER_DOS2UNIX} ]] && echo "${STAMPER_DOS2UNIX}" || echo "sed ...'") \"$1\"\n.   ... (external file)"
 			;;
 		esac
 		# __cat_filter_eols__ assumes relative path starting from VERSION_ROOT_DIR so hardcode here dos2unix/cat
-#		[[ -n ${STAMPER_DOS2UNIX} ]] && "${STAMPER_DOS2UNIX}" --quiet 2>/dev/null <"$1" || cat -- "$1" 2>/dev/null
 		[[ -n ${STAMPER_DOS2UNIX} ]] && "${STAMPER_DOS2UNIX}" --quiet 2>/dev/null <"$1" || sed -e 's/\r//' <"$1" 2>/dev/null
 		;;
 	*)

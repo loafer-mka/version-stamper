@@ -13,84 +13,98 @@ if [ "function" != "$(type -t __STDPATH_FUNCTION__)" ]; then
 	unset __STDPATH_FUNCTION__
 	function __STDPATH_FUNCTION__
 	{
-		local -a pathes
-		local -a B
-		local a p r m d
-		local arg=""
-		local ref=""
-		local __stdpath_start_dir__=""
-		local var_name=""
-		local no_parse=0
-		local no_root=0
-		local base_path=""
-		local mode="auto"
+		local -A   __stdpath__drive_root
+		local -a   __stdpath__base
+		local -a   __stdpath__path
+		declare -g __stdpath__root
+		declare -g __stdpath__ostype
+		local      __stdpath__index
+		local      __stdpath__count
+		local      __stdpath__item
+		local      __stdpath__drive
+		local      __stdpath__str=""
+		local      __stdpath__argref=""
+		local      __stdpath__arg_varname=""
+		local      __stdpath__arg_noroot=0
+		local      __stdpath__arg_shortest=0
+		local      __stdpath__arg_nostdin=0
+		local      __stdpath__arg_mode="auto"
+		local -a   __stdpath__arg_pathes=("" "") # [0] = start dir, [1] = base dir
+		local      __stdpath__temp=0
 
-		for a in "${@}"; do
-			if [ 1 -eq ${no_parse} ]; then
-				pathes[${#pathes[@]}]="${a}"
-			elif [ -n "${ref}" ]; then
-				printf -v ${ref} "%s" "${a}"
-				arg=""
-				ref=""
+		for __stdpath__item in "${@}"; do
+			if [[ 1 -eq ${__stdpath__temp} ]]; then
+				__stdpath__arg_pathes[${#__stdpath__arg_pathes[@]}]="${__stdpath__item}"
+			elif [[ -n "${__stdpath__argref}" ]]; then
+				printf -v "${__stdpath__argref}" "%s" "${__stdpath__item}"
+				__stdpath__str=""
+				__stdpath__argref=""
 			else
-				case "${a}" in
+				case "${__stdpath__item}" in
 				-v=*)
-					var_name="${a:3}"
+					__stdpath__arg_varname="${__stdpath__item:3}"
 					;;
 				--var=*)
-					var_name="${a:6}"
+					__stdpath__arg_varname="${__stdpath__item:6}"
 					;;
 				-v | --var)
-					arg="${a}"
-					ref="var_name"
+					__stdpath__str="${__stdpath__item}"
+					__stdpath__argref="__stdpath__arg_varname"
 					;;
 				-cd=*)
-					__stdpath_start_dir__="${a:4}"
+					__stdpath__arg_pathes[0]="${__stdpath__item:4}"
 					;;
 				--directory=*)
-					__stdpath_start_dir__="${a:12}"
+					__stdpath__arg_pathes[0]="${__stdpath__item:12}"
 					;;
 				-cd | --directory)
-					arg="${a}"
-					ref="__stdpath_start_dir__"
+					__stdpath__str="${__stdpath__item}"
+					__stdpath__argref="__stdpath__arg_pathes[0]"
 					;;
 				-b=*)
-					base_path="${a:3}"
+					__stdpath__arg_pathes[1]="${__stdpath__item:3}"
 					;;
 				--base=*)
-					base_path="${a:7}"
+					__stdpath__arg_pathes[1]="${__stdpath__item:7}"
 					;;
 				-b | --base)
-					arg="${a}"
-					ref="base_path"
+					__stdpath__str="${__stdpath__item}"
+					__stdpath__argref="__stdpath__arg_pathes[1]"
+					;;
+				-s | --shortest)
+					__stdpath__arg_shortest=1
 					;;
 				-n | --no-root)
-					no_root=1
+					__stdpath__arg_noroot=1
+					;;
+				--no-stdin)
+					__stdpath__arg_nostdin=1
 					;;
 				-u | --unix)
-					mode="unix"
+					__stdpath__arg_mode="unix"
 					;;
 				-w | --windows)
-					mode="windows"
+					__stdpath__arg_mode="windows"
 					;;
 				-m | --mixed)
-					mode="mixed"
+					__stdpath__arg_mode="mixed"
 					;;
 				--sfu | --sua)
-					mode="sua"
+					__stdpath__arg_mode="sua"
 					;;
 				--cygwin)
-					mode="cygwin"
+					__stdpath__arg_mode="cygwin"
 					;;
 				--msys | --mingw | --git)
-					mode="msys"
+					__stdpath__arg_mode="msys"
 					;;
 				--)
-					no_parse=1
+					__stdpath__temp=1
 					;;
 				--version)
 					cat <<=EOF=
-stdpath v1.0
+stdpath v1.0.6
+
 This Source Code Form is subject to the terms of the Mozilla
 Public License, v. 2.0. If a copy of the MPL was not distributed
 with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
@@ -98,26 +112,30 @@ with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 					;;
 				-h | --help)
 					cat <<=EOF=
-Usage: stdpath [OPTION]... [--] [FILE...]
+Usage: stdpath [OPTION]... [--] [pathname...]
 Print the resolved absolute or relative file name;
 no checks for symlinks and/or existing path, analyse text only.
-If no 'FILE' arguments then read path from stdin.
+If no 'pathname' arguments then read path from stdin.
 
   -v=VAR, --var=VAR         assign result to variable var instead of
                             printing to stdout; this is possible if
                             __STDPATH_FUNCTION__ function is used.
   -cd=DIR, --directory=DIR  if 'FILE' path is relative then start with
                             given 'DIR', i.e. interpret input path as
-                            'DIR/FILE'
+                            'DIR/FILE'.
   -b=DIR, --base=DIR        print relative path starting from 'DIR'
-                            instead of absolute path by default
-  -n, --no-root             print empty string if path becomes '/'
-  -u, --unix                output path is in unix form (/foo/bar)
-  -w, --windows             output path is in windows form (c:\foo\bar)
-  -m, --mixed               output path is in mixed form (c:/foo/bar)
-  --sfu, --sua              output path is in SFU/SUA (/dev/fs/c/foo/bar)
-  --cygwin                  output path is in Cygwin (/cygdrive/c/foo/bar)
-  --msys, --mingw, --git    output path is in MSYS2 (/c/foo/bar)
+                            instead of absolute path by default.
+  -s, --shortest            if --base is assigned then print shortest path
+			    from absolute or relative form.
+  -n, --no-root             print empty string if path is '/' or print drive:
+                            without trailing '/' or '\' if path is root of drive.
+  --no-stdin                disable reading from stdin if no pathnames given.
+  -u, --unix                output path is in unix form (/foo/bar).
+  -w, --windows             output path is in windows form (c:\foo\bar).
+  -m, --mixed               output path is in mixed form (c:/foo/bar).
+  --sfu, --sua              output path is in SFU/SUA (/dev/fs/c/foo/bar).
+  --cygwin                  output path is in Cygwin (/cygdrive/c/foo/bar).
+  --msys, --mingw, --git    output path is in MSYS2 (/c/foo/bar).
 
       --help     display this help and exit
       --version  output version information and exit
@@ -128,276 +146,411 @@ This script may be included by other script and then used as function
 					return 0
 					;;
 				*)
-					pathes[${#pathes[@]}]="${a}"
+					__stdpath__arg_pathes[${#__stdpath__arg_pathes[@]}]="${__stdpath__item}"
 					;;
 				esac
 			fi
 		done
-		if [ -n "${ref}" ]; then
-			echo "error: missing argument after ${arg}" >&2
+		if [[ -n ${__stdpath__argref} ]]; then
+			echo "error: missing argument after ${__stdpath__str}" >&2
 			return 1
 		fi
-		[ -n "${var_name}" ] && declare -gx ${var_name}
 
-		if [ "${mode}" == "auto" ]; then
-			# msys can be detected by the msys-2.0.dll under /bin or /usr/bin
-			# and cygwin --"--"-- cygwin1.dll in same folders
-			if [[ -d /cygdrive ]]; then
-				mode="cygwin"
-			elif [[ -d /dev/fs ]]; then
-				mode="sua"
-			elif [[ -v MSYSTEM || -v MSYSTEM_PREFIX || -v MSYS ]]; then
-				mode="msys"
+		if [[ "${#__stdpath__arg_pathes[@]}" -le 2 && ${__stdpath__arg_nostdin} -eq 0 ]]; then
+			while read -r __stdpath__item; do
+				__stdpath__arg_pathes[${#__stdpath__arg_pathes[@]}]="${__stdpath__item}"
+			done
+		fi
+
+		if [[ -z ${__stdpath__ostype} ]]; then
+			# note: in theory OSTYPE (linux, cygwin, msys, interix) is enough to detect environment
+			# but really msys2 (ucrt64) may mount /cygdrive folder and may assign OSTYPE=cygwin.
+			# so we will use more hard methods
+			if [[ -f "/usr/bin/msys-2.0.dll" || -f "/usr/bin/msys-1.0.dll" ]]; then
+				__stdpath__ostype="msys"
+			elif [[ -f "/usr/bin/cygwin1.dll" ]]; then
+				__stdpath__ostype="cygwin"
+			elif [[ -n "${INTERIX_ROOT}" && -f "${INTERIX_ROOT}/bin/psxrun.exe" ]] || [[ -f "/dev/fs/C/Windows/System32/psxdll.dll" ]] || [[ -d /dev/fs ]]; then
+				__stdpath__ostype="sua"
 			elif [[ ${OS} == "Windows_NT" ]]; then
-				mode="windows"
+				__stdpath__ostype="windows"
 			else
-				mode="unix"
+				__stdpath__ostype="unix"
 			fi
 		fi
 
-		if [ -n "${__stdpath_start_dir__}" ]; then
-			# recursive call will reset '__stdpath_start_dir__' at first lines, on declaring variables
-			# so use 'temp_start_dir' to do not mix local and global declarations of __stdpath_start_dir__
-			local temp_start_dir=""
-			__STDPATH_FUNCTION__ -v=temp_start_dir -- "${__stdpath_start_dir__}"
-			__stdpath_start_dir__="${temp_start_dir}"
-		fi
+		[[ "${__stdpath__arg_mode}" == "auto" ]] && __stdpath__arg_mode="${OSTYPE}"
 
-		function __split_path__ {
-			local p="${1}"
-			local p0="-${p}-"
-			local c
-			while [ -n "${p}" -a "${p}" != "${p0}" ]; do
-				p0="${p}"
-				c="${p%%/*}"
-				p="${p#*/}"
-				R[${#R[@]}+1]="${c}"
-			done
-		}
-		function __put_start_dir__ {
-			path_filled=0
-			[ -z "${__stdpath_start_dir__}" ] && __stdpath_start_dir__="$(pwd)"
-			__split_path__ "${__stdpath_start_dir__}"
-		}
-		function __parse_path__ {
-			local a="${1}"
-			local n
-			local path_filled=1
-			local -a C
-			declare -ag R
-
-			if [ "${OS}" == "Windows_NT" ]; then
-				case "${a}" in
-				/? | /?/*)
-					a="${a:1:1}:${a:2}"
-					;;
-				/dev/fs/? | /dev/fs/?/*)
-					a="${a:8:1}:${a:9}"
-					;;
-				/cygdrive/? | /cygdrive/?/*)
-					a="${a:10:1}:${a:11}"
-					;;
-				esac
-			fi
-			__split_path__ "${a//\\/\/}"
-			for n in ${!R[@]}; do
-				C[n]="${R[n]}"
-				unset R[n]
-			done
-
-			for a in "${C[@]}"; do
-				case "${a}" in
-				.)	# skip
-					;;
-				..) # up
-					if [ 0 -eq ${path_filled} ]; then
-						[ 0 -ne ${#R[@]} ] && unset R[${#R[@]}]
+		for __stdpath__index in "${!__stdpath__arg_pathes[@]}"; do
+			__stdpath__item="${__stdpath__arg_pathes[${__stdpath__index}]}"
+			# check if path starts with default folder on drive (windows)
+			if [[ ${OS} == "Windows_NT" && -n ${COMSPEC} ]]; then
+				if [[ ${__stdpath__item:0:1} == "\\" ]]; then
+					if [[ -n ${__stdpath__drive_root["\\"]} ]]; then
+						__stdpath__str="${__stdpath__drive_root["\\"]}"
 					else
-						[ 0 -eq ${#R[@]} ] && __put_start_dir__
-						unset R[${#R[@]}]
-						[ 0 -eq ${#R[@]} ] && path_filled=0
+						if [[ ${__stdpath__ostype} == "msys" ]]; then
+							__stdpath__str="$(export MSYS_NO_PATHCONV=1; "${COMSPEC//\\/\/}" /C cd 2>/dev/null)"
+						else
+							__stdpath__str="$("${COMSPEC//\\/\/}" /C cd 2>/dev/null)"
+						fi
+						# __stdpath__str := c:\foo\bar  or c:\  (note: trailing \ if root of drive)
+						__stdpath__str="${__stdpath__str:0:2}"
+						__stdpath__str="${__stdpath__str:-C:}"	# if not set then use D:/ (really 'cd d:' was failed because wrong drive)
+						__stdpath__str="${__stdpath__str}\\"
+						__stdpath__drive_root["\\"]="${__stdpath__str}"
 					fi
-					;;
-				"") # skip intermediate empty blocks (aka "foo//bar") but remain leading - it marks root
-					if [ 0 -eq ${#R[@]} ]; then
-						path_filled=1
-						R[1]=""
-					fi
-					;;
-				?":"*)
-					path_filled=1
-					if [ 0 -eq ${#R[@]} ]; then
-						R[1]="${a}"
-					elif [ "${OS}" == "Windows_NT" ]; then
-						R[1]="${a}"
-						for ((n=2;n<=${#R[@]};n++)); do unset R[n]; done
+					__stdpath__item="${__stdpath__str}${__stdpath__item:1}"
+				elif [[ ${__stdpath__item:0:2} == [A-Za-z]: && ${__stdpath__item:2:1} != [\\/] ]]; then
+					# c:some (rather than c:/some), there we must start with current path on drive
+					# 'cd D:' prints current path on drive D
+					__stdpath__temp="${__stdpath__item:0:2}"
+					__stdpath__temp="${__stdpath__temp^}"
+					if [[ -n ${__stdpath__drive_root["${__stdpath__temp}"]} ]]; then
+						__stdpath__str="${__stdpath__drive_root["${__stdpath__temp}"]}"
 					else
-						R[${#R[@]}+1]="${a}"
+						if [[ ${__stdpath__ostype} == "msys" ]]; then
+							__stdpath__str="$(export MSYS_NO_PATHCONV=1; "${COMSPEC//\\/\/}" /C cd "${__stdpath__temp}" 2>/dev/null)"
+						else
+							__stdpath__str="$("${COMSPEC//\\/\/}" /C cd "${__stdpath__temp}" 2>/dev/null)"
+						fi
+						# __stdpath__str := c:\foo\bar  or c:\  (note: trailing \ if root of drive)
+
+						__stdpath__str="${__stdpath__str:-${__stdpath__temp}\\}"	# if not set then use D:/ (really 'cd d:' was failed because wrong drive)
+						[[ ${__stdpath__str} != *[\\/] ]] && __stdpath__str="${__stdpath__str}\\"
+						__stdpath__drive_root["${__stdpath__temp}"]="${__stdpath__str}"
 					fi
-					;;
-				*)
-					[ 0 -eq ${#R[@]} ] && __put_start_dir__
-					path_filled=1
-					R[${#R[@]}+1]="${a}"
-					;;
-				esac
-			done
-			[ 0 -eq ${#R[@]} -a 0 -ne ${path_filled} ] && __put_start_dir__
-			unset C
-		}
-
-		if [ -n "${base_path}" ]; then
-			local -a R
-			local n
-			__parse_path__ "${base_path}"
-			for n in ${!R[@]}; do B[n]="${R[n]}"; done
-			unset R
-		fi
-
-		if [ 0 -eq "${#pathes[@]}" ]; then
-			while read p; do
-				pathes[${#pathes[@]}]="${p}"
-			done
-		fi
-
-		for p in "${pathes[@]}"; do
-			local -a R
-
-			__parse_path__ "${p}"
-
-			r=""
-			if [ 0 -ne ${#B[@]} ]; then
-				# get relative path
-				local m
-				[ ${#R[@]} -le ${#B[@]} ] && m=${#R[@]} || m=${#B[@]}
-				for ((n=1;n<=m;n++)); do
-					if [ "${OS}" == "Windows_NT" ]; then
-						[ "${B[n],,}" != "${R[n],,}" ] && break
-					else
-						[ "${B[n]}" != "${R[n]}" ] && break
-					fi
-				done
-				if [ "${OS}" == "Windows_NT" -a 1 -eq ${n} ]; then
-					# chage drive letter, do not use relative path
-					:
-				else
-					m=${#B[@]}
-					for ((;n<=m;m--)); do r="${r}../"; done
+					__stdpath__item="${__stdpath__str}${__stdpath__item:2}"
 				fi
-				if [ ${n} -le ${#R[@]} ]; then
-					for ((;n<${#R[@]};n++)); do r="${r}${R[n]}/"; done
-					[ ${n} -le ${#R[@]} ] && r="${r}${R[${#R[@]}]}"
-				else
-					r="${r%/}"
-				fi
-				r="${r:-.}"
-			else
-				# get absolute path
-				for ((n=1;n<${#R[@]};n++)); do r="${r}${R[n]}/"; done
-				[ ${n} -le ${#R[@]} ] && r="${r}${R[${#R[@]}]}"
-				[ 0 -eq ${no_root} ] && r="${r:-/}"
 			fi
-			unset R
 
-			case "${mode}" in
-			sua)
-				case "${r}" in
-				?:*)
-					d="${r:0:1}"
-					r="/dev/fs/${d,,}${r:2}"
-					;;
-				esac
-				r="${r//\\/\/}"
+			# determine if start dir detected
+			if [[ ${__stdpath__index} -eq 0 ]]; then
+				[[ -z ${PWD} ]] && PWD="$(pwd)"
+				__stdpath__arg_pathes[0]="${PWD%[\\/]}"
+			fi
+
+			# convert path to absolute form without leading . and .. components
+			case "${__stdpath__item}" in
+			"")
+				[[ ${__stdpath__index} -eq 1 ]] && continue	# do not process empty base dir
+				__stdpath__item="${__stdpath__arg_pathes[0]}"
 				;;
-			cygwin)
-				case "${r}" in
-				?:*)
-					d="${r:0:1}"
-					r="/cygdrive/${d,,}${r:2}"
-					;;
-				esac
-				r="${r//\\/\/}"
+			./* | .\\* | ../* | ..\\*)	# put startdir before optional path
+				# relative path for base dir or regular argument - use __stdpath__arg_pathes[0] as start dir
+				__stdpath__item="${__stdpath__arg_pathes[0]}/${__stdpath__item}"
 				;;
-			msys)
-				case "${r}" in
-				?:*)
-					d="${r:0:1}"
-					r="/${d,,}${r:2}"
-					;;
-				esac
-				r="${r//\\/\/}"
+			/* | \\*)			# absolute path
 				;;
-			unix)
-				case "${r}" in
-				?:*)
-					d="${r:0:1}"
-					if [ -d "/cygdrive" ]; then
-						r="/cygdrive/${d,,}${r:2}"
-					elif [ -d "/dev/fs" ]; then
-						r="/dev/fs/${d,,}${r:2}"
-					else
-						r="/${d,,}${r:2}"
-					fi
-					;;
-				esac
-				r="${r//\\/\/}"
+			[A-Za-z]:*)			# under windows: starts from drive letter
 				;;
-			windows)
-				case "${r}" in
-				/dev/fs/?/*)
-					d="${r:8:1}"
-					r="${d^^}:${r:9}"
-					;;
-				/cygdrive/?/*)
-					d="${r:10:1}"
-					r="${d^^}:${r:11}"
-					;;
-				/?/*)
-					d="${r:1:1}"
-					r="${d^^}:${r:2}"
-					;;
-				?:*)
-					d="${r:0:1}"
-					r="${d^^}:${r:2}"
-					;;
-				esac
-				r="${r//\//\\}"
-				;;
-			mixed)
-				case "${r}" in
-				/dev/fs/?/*)
-					d="${r:8:1}"
-					r="${d,,}:${r:9}"
-					;;
-				/cygdrive/?/*)
-					d="${r:10:1}"
-					r="${d,,}:${r:11}"
-					;;
-				/?/*)
-					d="${r:1:1}"
-					r="${d,,}:${r:2}"
-					;;
-				?:*)
-					d="${r:0:1}"
-					r="${d,,}:${r:2}"
-					;;
-				esac
-				r="${r//\\/\/}"
+			*)
+				__stdpath__item="${__stdpath__arg_pathes[0]}/${__stdpath__item}"
 				;;
 			esac
 
-			if [ -n "${var_name}" ]; then
-				printf -v ${var_name} "%s" "${r}"
-				export ${var_name}
-			else
-				echo "${r}"
+			if [[ -n ${__stdpath__item} ]]; then
+				# empty __stdpath__item can be for uninitialized base dir (index==1).
+				# empty start dir (index==0) will be replaced with PWD above.
+				# all others (index>=2) if empty then replaced with start dir.
+
+				# normalize path to the wanted form
+				__stdpath__item="${__stdpath__item//\\//}"
+				__stdpath__item="${__stdpath__item//\/\/\/\///}"
+				__stdpath__item="${__stdpath__item//\/\///}"
+				__stdpath__item="${__stdpath__item//\/\///}"
+				__stdpath__item="${__stdpath__item%/}"
+				__stdpath__item="${__stdpath__item:-/}"
+
+				__stdpath__drive=""			# no drive selected
+				case "${__stdpath__item}" in
+				[A-Za-z]:*)
+					__stdpath__drive="${__stdpath__item:0:1}"
+					__stdpath__item="${__stdpath__item:2}"
+					;;
+				/dev/fs/[A-Za-z]/* | /dev/fs/[A-Za-z])
+					__stdpath__drive="${__stdpath__item:8:1}"
+					__stdpath__item="${__stdpath__item:9}"
+					;;
+				/cygdrive/[A-Za-z]/* | /cygdrive/[A-Za-z])
+					__stdpath__drive="${__stdpath__item:10:1}"
+					__stdpath__item="${__stdpath__item:11}"
+					;;
+				/[A-Za-z]/* | /[A-Za-z])
+					if [[ ${OS} == "Windows_NT" || ${__stdpath__arg_mode} == "windows" || ${__stdpath__arg_mode} == "mixed" ]]; then
+						__stdpath__drive="${__stdpath__item:1:1}"
+						__stdpath__item="${__stdpath__item:2}"
+					fi
+					;;
+				esac
+				if [[ -z ${__stdpath__drive} && ${OS} == "Windows_NT" ]]; then
+					# path, started from internal root of msys (cygwin, sua etc) must
+					# be converted into windows form using mapping of '/' folder to the
+					# windows file system.
+					if [[ ${__stdpath__arg_mode} == "windows" || ${__stdpath__arg_mode} == "mixed" ]]; then
+						if [[ ! -v __stdpath__root ]]; then
+							if type -t cygpath >/dev/null; then
+								__stdpath__root="$(cygpath -w -- /)"
+								__stdpath__root="${__stdpath__root//\\//}"
+								__stdpath__root="${__stdpath__root%/}"
+							else
+								__stdpath__root=""
+							fi
+						fi
+						if [[ ${__stdpath__root} == [A-Za-z]:* ]]; then
+							__stdpath__drive="${__stdpath__root:0:1}"
+							# __stdpath__item can be simply /, so trailing / must be removed
+							__stdpath__item="${__stdpath__root:2}${__stdpath__item%/}"
+						fi
+					fi
+				fi
+				if [[ -n ${__stdpath__drive} ]]; then
+					# 'drive' specified, i.e. we are using windows-specific path in some form (sua, sfu, cygwin, msys etc)
+					case "${__stdpath__arg_mode}-${__stdpath__ostype}" in
+					sua-* | unix-sua)
+						__stdpath__item="/dev/fs/${__stdpath__drive,,}${__stdpath__item}"
+						;;
+					cygwin-* | unix-cygwin)
+						__stdpath__item="/cygdrive/${__stdpath__drive,,}${__stdpath__item}"
+						;;
+					msys-* | unix-*)
+						# for regular linux/unix path in form /c, /dev/fs/c, /cygdrive/c
+						# is approprite while path in form c:/... must be changed.
+						# we will change to the 'msys' form /c.
+						__stdpath__item="/${__stdpath__drive,,}${__stdpath__item}"
+						;;
+					windows-* | mixed-*)
+						__stdpath__item="${__stdpath__drive^^}:${__stdpath__item}"
+						;;
+					esac
+				fi
+
+				# empty path array
+				for __stdpath__temp in "${!__stdpath__path[@]}"; do unset __stdpath__path[${__stdpath__temp}]; done
+
+				# split path to array
+				__stdpath__temp="-${__stdpath__item}-"
+				while [[ -n "${__stdpath__item}" && "${__stdpath__item}" != "${__stdpath__temp}" ]]; do
+					__stdpath__str="${__stdpath__item%%/*}"
+					__stdpath__temp="${__stdpath__item}"
+					__stdpath__item="${__stdpath__item#*/}"
+					case "${__stdpath__str}" in
+					.)	# skip . component
+						;;
+					..)
+						[[ 0 -eq ${#__stdpath__path[@]} ]] && continue	# empty path yet
+						__stdpath__count=""	# use as temporary non-count variable
+						case "${__stdpath__arg_mode}-${__stdpath__ostype}" in
+						mixed-* | windows-*)	#			__stdpath__path=( "C:" )
+							[[ 1 -lt ${#__stdpath__path[@]} ]] && __stdpath__count="drive:path"
+							;;
+						cygwin-* | unix-cygwin)	#			__stdpath__path=( "" "cygdrive" )  or  __stdpath__path=( "" "cygdrive" "c" )
+							__stdpath__count="cygwin"
+							[[ 3 -eq ${#__stdpath__path[@]} && ${__stdpath__path[3]} == [A-Za-z] ]] && __stdpath__count=""
+							[[ 2 -ge ${#__stdpath__path[@]} ]] && __stdpath__count=""
+							;;
+						sua-* | unix-sua)		#			__stdpath__path=( "" "dev" "fs" )  or  __stdpath__path=( "" "dev" "fs" "c" )
+							__stdpath__count="sua"
+							[[ 4 -eq ${#__stdpath__path[@]} && ${__stdpath__path[4]} == [A-Za-z] ]] && __stdpath__count=""
+							[[ 3 -ge ${#__stdpath__path[@]} ]] && __stdpath__count=""
+							;;
+						msys-* | unix-*)		# sua cygwin msys unix	__stdpath__path=( "" "folder" )
+							[[ 2 -lt ${#__stdpath__path[@]} ]] && __stdpath__count="non-windows"
+							;;
+						esac
+
+						if [[ -n ${__stdpath__count} ]]; then
+							unset __stdpath__path[${#__stdpath__path[@]}]
+							continue
+						fi
+
+						# if we will drop topmost object from __stdpath__path then we must check for special pathes starting from root
+						__stdpath__argref="${__stdpath__item}"
+						__stdpath__drive=""	# no drive selected
+						case "${__stdpath__item}" in
+						[A-Za-z]:*)
+							__stdpath__drive="${__stdpath__item:0:1}"
+							__stdpath__item="${__stdpath__item:2}"
+							;;
+						dev/fs/[A-Za-z]/* | dev/fs/[A-Za-z])
+							__stdpath__drive="${__stdpath__item:7:1}"
+							__stdpath__item="${__stdpath__item:8}"
+							;;
+						cygdrive/[A-Za-z]/* | cygdrive/[A-Za-z])
+							__stdpath__drive="${__stdpath__item:9:1}"
+							__stdpath__item="${__stdpath__item:10}"
+							;;
+						[A-Za-z]/* | [A-Za-z])
+							if [[ ${OS} == "Windows_NT" || ${__stdpath__arg_mode} == "windows" || ${__stdpath__arg_mode} == "mixed" ]]; then
+								__stdpath__drive="${__stdpath__item:0:1}"
+								__stdpath__item="${__stdpath__item:1}"
+							fi
+							;;
+						esac
+						if [[ -z ${__stdpath__drive} ]]; then
+							case "${__stdpath__arg_mode}" in
+							mixed | windows)	#			__stdpath__path=( "C:" )
+								[[ 1 -eq ${#__stdpath__path[@]} && "${__stdpath__path[1]}" == [A-Za-z]: ]] && continue
+								;;
+							*)			# sua cygwin msys unix	__stdpath__path=( "" "folder" )
+								[[ 1 -eq ${#__stdpath__path[@]} && -z "${__stdpath__path[1]}" ]] && continue
+								;;
+							esac
+							unset __stdpath__path[${#__stdpath__path[@]}]
+						else
+							# 'drive' specified, i.e. we are using windows-specific path in some form (sua, sfu, cygwin, msys etc)
+							case "${__stdpath__arg_mode}-${__stdpath__ostype}" in
+							sua-* | unix-sua)
+								__stdpath__item="dev/fs/${__stdpath__drive,,}${__stdpath__item}"
+								;;
+							cygwin-* | unix-cygwin)
+								__stdpath__item="cygdrive/${__stdpath__drive,,}${__stdpath__item}"
+								;;
+							msys-* | unix-*)
+								# for regular linux/unix path in form /c, /dev/fs/c, /cygdrive/c
+								# is approprite while path in form c:/... must be changed.
+								# we will change to the 'msys' form /c.
+								__stdpath__item="${__stdpath__drive,,}${__stdpath__item}"
+								;;
+							windows-* | mixed-*)
+								__stdpath__item="${__stdpath__drive^^}:${__stdpath__item}"
+								while [[ ${#__stdpath__path[@]} -ge 1 ]]; do unset __stdpath__path[${#__stdpath__path[@]}]; done
+								;;
+							esac
+							# kill root, so new special path starts new path
+							while [[ ${#__stdpath__path[@]} -ge 2 ]]; do unset __stdpath__path[${#__stdpath__path[@]}]; done
+						fi
+
+						;;
+					"")
+						# skip intermediate empty blocks (aka "foo//bar") but remain leading - it marks root (if path empty then entire loop 'for a ...' is skipped)
+						[[ 0 -eq ${#__stdpath__path[@]} ]] && __stdpath__path[${#__stdpath__path[@]}+1]="${__stdpath__str}"
+						;;
+					*)
+						__stdpath__path[${#__stdpath__path[@]}+1]="${__stdpath__str}"
+						;;
+					esac
+				done
+
+				# build absolute path
+				__stdpath__item=""
+				if [[ ${__stdpath__arg_mode} == "windows" ]]; then
+					for __stdpath__str in "${__stdpath__path[@]}"; do __stdpath__item="${__stdpath__item}${__stdpath__str}\\"; done
+					__stdpath__item="${__stdpath__item%\\}"
+					[[ 0 -eq ${__stdpath__arg_noroot} ]] && __stdpath__item="${__stdpath__item:-\\}"
+					if [[ ${OS} == "Windows_NT" || ${__stdpath__arg_mode} == "mixed" ]]; then
+						[[ 0 -eq ${__stdpath__arg_noroot} && ${__stdpath__item} == [A-Za-z]: ]] && __stdpath__item="${__stdpath__item}\\"
+					fi
+				else
+					for __stdpath__str in "${__stdpath__path[@]}"; do __stdpath__item="${__stdpath__item}${__stdpath__str}/"; done
+					__stdpath__item="${__stdpath__item%/}"
+					[[ 0 -eq ${__stdpath__arg_noroot} ]] && __stdpath__item="${__stdpath__item:-/}"
+					if [[ ${OS} == "Windows_NT" || ${__stdpath__arg_mode} == "mixed" ]]; then
+						[[ 0 -eq ${__stdpath__arg_noroot} && ${__stdpath__item} == [A-Za-z]: ]] && __stdpath__item="${__stdpath__item}/"
+					fi
+				fi
 			fi
+
+			case ${__stdpath__index} in
+			0)	# startdir in __stdpath__arg_pathes[0]
+				__stdpath__arg_pathes[0]="${__stdpath__item}"	# __stdpath__str ?
+				;;
+			1)	# basedir in __stdpath__arg_pathes[1]
+				if [[ -n ${__stdpath__item} ]]; then
+					# copy path into __stdpath__base array to use later for relative pathes
+					for __stdpath__temp in "${!__stdpath__path[@]}"; do __stdpath__base[${__stdpath__temp}]="${__stdpath__path[${__stdpath__temp}]}"; done
+				fi
+				;;
+			*)
+				# check for relative form
+				if [[ 0 -lt ${#__stdpath__base[@]} ]]; then
+					if [[ ${#__stdpath__path[@]} -le ${#__stdpath__base[@]} ]]; then
+						__stdpath__count=${#__stdpath__path[@]}
+					else
+						__stdpath__count=${#__stdpath__base[@]}
+					fi
+					for (( __stdpath__temp=1; __stdpath__temp<=__stdpath__count; __stdpath__temp++ )); do
+						# skip common part
+						if [[ "${OS}" == "Windows_NT" ]]; then
+							[[ "${__stdpath__base[${__stdpath__temp}],,}" != "${__stdpath__path[${__stdpath__temp}],,}" ]] && break
+						else
+							[[ "${__stdpath__base[${__stdpath__temp}]}" != "${__stdpath__path[${__stdpath__temp}]}" ]] && break
+						fi
+					done
+
+					__stdpath__str="get"
+					case "${__stdpath__arg_mode}" in
+					windows | mixed)
+						[[ 1 -eq ${__stdpath__temp} ]] && __stdpath__str=""
+						;;
+					*)
+						;;
+					esac
+
+					if [[ -n ${__stdpath__str} ]]; then
+						# backward pass
+						__stdpath__str=""
+						for (( __stdpath__count=${#__stdpath__base[@]}; __stdpath__temp<=__stdpath__count;__stdpath__count--)); do
+							__stdpath__str="${__stdpath__str}../"
+						done
+
+						# forward pass
+						# base dir and current dir both are absolute and both are in same mode, so operation is trivial
+						if [[ ${__stdpath__temp} -le ${#__stdpath__path[@]} ]]; then
+							for (( __stdpath__count=${#__stdpath__path[@]}; __stdpath__temp<=__stdpath__count; __stdpath__temp++ )); do
+								__stdpath__str="${__stdpath__str}${__stdpath__path[${__stdpath__temp}]}/"
+							done
+						fi
+						__stdpath__str="${__stdpath__str%/}"
+						__stdpath__str="${__stdpath__str:-.}"
+						[[ ${__stdpath__arg_mode} == "windows" ]] && __stdpath__str="${__stdpath__str//\//\\}"
+
+						if [[ 1 -eq ${__stdpath__arg_shortest} ]]; then
+							if [[ ${#__stdpath__str} -lt ${#__stdpath__item} ]]; then
+								__stdpath__item="${__stdpath__str}"
+							fi
+						else
+							__stdpath__item="${__stdpath__str}"
+						fi
+					fi
+				fi
+
+				__stdpath__arg_pathes[${__stdpath__index}]="${__stdpath__item}"
+				;;
+			esac
 		done
+
+		__stdpath__count=${#__stdpath__arg_pathes[@]}
+		for (( __stdpath__index=2; __stdpath__index < ${__stdpath__count}; __stdpath__index++ )); do
+			__stdpath__arg_pathes[${__stdpath__index}-2]="${__stdpath__arg_pathes[${__stdpath__index}]}"
+		done
+		for (( __stdpath__index=${__stdpath__count}-2; __stdpath__index < ${__stdpath__count}; __stdpath__index++ )); do
+			unset __stdpath__arg_pathes[${__stdpath__index}]
+		done
+
+		if [[ -z ${__stdpath__arg_varname} || ${__stdpath__arg_varname} == "-" ]]; then
+			for __stdpath__item in "${__stdpath__arg_pathes[@]}"; do
+				echo "${__stdpath__item}"
+			done
+		else
+			case ${#__stdpath__arg_pathes[@]} in
+			"" | 0)
+				printf -v "${__stdpath__arg_varname//\\/\\\\}" ""
+				;;
+			1)
+				printf -v "${__stdpath__arg_varname//\\/\\\\}" "%s" "${__stdpath__arg_pathes[0]}"
+				;;
+			*)
+				__stdpath__item="${__stdpath__arg_pathes[@]@A}"
+				declare -ag "${__stdpath__arg_varname//\\/\\\\}"="${__stdpath__item:33}"
+				;;
+			esac
+		fi
 		return 0
 	}
 fi
 
-if [ "stdpath" == "${0##*/}" ]; then
+if [[ "${0##*[\\/]}" == "stdpath" ]]; then
 	__STDPATH_FUNCTION__ "${@}"
 	exit $?
 else

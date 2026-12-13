@@ -673,7 +673,7 @@ fi
 #
 # Translate path to use inside regex
 #
-# value encoded for substitution into awk's block regexp
+# value encoded for substitution into awk's block regexp 
 # /block-regexp/ { ... }
 function __AS_REGEX_IN__
 {
@@ -3150,7 +3150,13 @@ if [[ "false" != ${STAMPER_SETUP_HOOKS} ]]; then
 			else
 				__STDPATH_FUNCTION__ --var STAMPER_SCRIPT_CMD --base "${VERSION_ROOT_DIR}" --mixed -- "${STAMPER_SCRIPT_PATH}"
 				# relative path is in form 'folder/file' so we must change it to './folder/file' to execute it
-				[[ ${STAMPER_SCRIPT_CMD} =~ ^/ ]] || STAMPER_SCRIPT_CMD="./${STAMPER_SCRIPT_CMD}"
+				case "${STAMPER_SCRIPT_CMD}" in
+				/* | [A-Za-z]:* | ./* | ../*)
+					;;
+				*)
+					STAMPER_SCRIPT_CMD="./${STAMPER_SCRIPT_CMD}"
+					;;
+				esac
 			fi
 			__VERBOSE__ "Use path to script=\"$STAMPER_SCRIPT_CMD\""
 

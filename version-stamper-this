@@ -7,15 +7,15 @@
 # Project home: https://github.com/loafer-mka/version-stamper.git
 #
 #               Copyright (c) Andrey Makarov 2023
-STAMPER_VERSION_ID=0x01000019
-STAMPER_VERSION_TEXT="v1.0-25.master"
-STAMPER_VERSION_DATE="2026-12-05 04:00:55"
-STAMPER_VERSION_SHORTDATE="261205040055"
+STAMPER_VERSION_ID=0x0100001A
+STAMPER_VERSION_TEXT="v1.0-26.master"
+STAMPER_VERSION_DATE="2026-12-14 00:22:20"
+STAMPER_VERSION_SHORTDATE="261214002220"
 STAMPER_VERSION_BRANCH="master"
 STAMPER_VERSION_HOSTINFO="andrey@makarov.local openSUSE Leap 15.5"
 STAMPER_VERSION_AUTHORSHIP="Andrey Makarov"
 STAMPER_VERSION_DECLARATION="Copyright (c) Andrey Makarov 2022-2026"
 STAMPER_VERSION_COMMIT_AUTHOR="Andrey Makarov <mka-at-mailru@mail.ru>"
 # if information below is based on parent commit's hash then prefix 'p:' will be used
-STAMPER_VERSION_SHA_SHORT="p:af0af573"
-STAMPER_VERSION_SHA_LONG="p:af0af573ce6dc00161c9490faccab442b5d5ef80"
+STAMPER_VERSION_SHA_SHORT="p:aeb0951b"
+STAMPER_VERSION_SHA_LONG="p:aeb0951b3c0312dd2225708437d899bbb5d420d9"

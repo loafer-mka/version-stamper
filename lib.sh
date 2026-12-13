@@ -87,11 +87,22 @@ function PRINT_A_B
 	len1=$(LEN "${!A[@]}")
 	len2=$(LEN "${A[@]}")
 	len3=$(LEN "${B[@]}")
-	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len2}+2}+"
-	for v in "${!A[@]}" ; do
-		echo "| ${v}${SPACE_ROW:0:${len1}-${#v}} | ${A[$v]}${SPACE_ROW:0:${len2}-${#A[$v]}} | ${B[$v]}${SPACE_ROW:0:${len2}-${#B[$v]}} |"
+	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len3}+2}+"
+	for v in "${!A[@]}" ; do echo "${v}"; done | sort | while read -r v; do
+		echo "| ${v}${SPACE_ROW:0:${len1}-${#v}} | ${A[$v]}${SPACE_ROW:0:${len2}-${#A[$v]}} | ${B[$v]}${SPACE_ROW:0:${len3}-${#B[$v]}} |"
 	done
-	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len2}+2}+"
+	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len3}+2}+"
+}
+function PRINT_A_B_CMP
+{
+	len1=$(LEN "${!A[@]}")
+	len2=$(LEN "${A[@]}")
+	len3=$(LEN "${B[@]}")
+	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len3}+2}+-----+"
+	for v in "${!A[@]}" ; do echo "${v}"; done | sort | while read -r v; do
+		echo "| ${v}${SPACE_ROW:0:${len1}-${#v}} | ${A[$v]}${SPACE_ROW:0:${len2}-${#A[$v]}} | ${B[$v]}${SPACE_ROW:0:${len3}-${#B[$v]}} | $([[ "${A[$v]}" == "${B[$v]}" ]] && echo "   " || echo "BAD" ) |"
+	done
+	echo "+${DELIM_ROW:0:${len1}+2}+${DELIM_ROW:0:${len2}+2}+${DELIM_ROW:0:${len3}+2}+-----+"
 }
 function CLEAN_HOOKS
 {
